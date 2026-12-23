@@ -1,4 +1,5 @@
 const express = require("express");
+const router = express.Router();
 
 const {
   getDocuments,
@@ -6,22 +7,26 @@ const {
   getDocumentById,
   updateDocument,
   deleteDocument,
+  uploadDocumentFile,
+  getDocumentFileUrl,
+  removeDocumentFile,
 } = require("../controllers/documentController");
 
 const { protect } = require("../middleware/authMiddleware");
+const upload = require("../middleware/uploadMiddleware");
 
-const router = express.Router();
-
-// All document routes require authentication
 router.use(protect);
 
-router.route("/")
-  .get(getDocuments)
-  .post(createDocument);
+router.get("/", getDocuments);
+router.post("/", createDocument);
 
-router.route("/:id")
-  .get(getDocumentById)
-  .put(updateDocument)
-  .delete(deleteDocument);
+router.get("/:id", getDocumentById);
+router.put("/:id", updateDocument);
+router.delete("/:id", deleteDocument);
+
+// Secure file management
+router.post("/:id/upload", upload.single("document"), uploadDocumentFile);
+router.get("/:id/file", getDocumentFileUrl);
+router.delete("/:id/file", removeDocumentFile);
 
 module.exports = router;

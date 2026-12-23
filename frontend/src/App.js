@@ -11,11 +11,13 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Documents from "./pages/Documents";
+import VisaManagement from "./pages/VisaManagement";
+import Reminders from "./pages/Reminders";
+import TravelHistory from "./pages/TravelHistory";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 import { ToastContainer } from "react-toastify";
-
 import "react-toastify/dist/ReactToastify.css";
 
 function App() {
@@ -26,20 +28,23 @@ function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
 
           <Route path="/login" element={<Login />} />
-
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/documents" element={<Documents />} />
+            <Route path="/visa-tracker" element={<VisaManagement />} />
+            <Route path="/reminders" element={<Reminders />} />
+            <Route path="/travel-history" element={<TravelHistory />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
-        
+
         <ToastContainer position="top-right" autoClose={3000} />
       </AuthProvider>
     </BrowserRouter>
   );
 }
+
 export default App;

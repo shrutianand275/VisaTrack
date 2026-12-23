@@ -5,6 +5,8 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const authRoutes = require("./routes/authRoutes");
 const documentRoutes = require("./routes/documentRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
+const travelRoutes = require("./routes/travelRoutes");
 
 const app = express();
 
@@ -55,6 +57,8 @@ app.get("/api/health", (req, res) => {
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/travels", travelRoutes);
 
 // 404 handler
 app.use((req, res) => {

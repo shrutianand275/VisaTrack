@@ -1,0 +1,257 @@
+.reminders-page {
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  padding: 28px;
+  background: #f5f8fc;
+  box-sizing: border-box;
+}
+
+.reminders-page * {
+  box-sizing: border-box;
+}
+
+.reminders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  gap: 15px;
+}
+
+.reminders-label {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.reminders-header h1 {
+  color: #172b4d;
+  font-size: 28px;
+  font-weight: 750;
+  margin: 8px 0;
+}
+
+.reminders-header p {
+  color: #718096;
+  margin: 0;
+  font-size: 14px;
+}
+
+.reminder-bell {
+  width: 55px;
+  height: 55px;
+  min-width: 55px;
+  border-radius: 14px;
+  background: #eaf3ff;
+  color: #2563eb;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.reminder-bell span {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  background: #ef4444;
+  color: white;
+  border-radius: 20px;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+
+.reminder-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.reminder-stat-card {
+  background: white;
+  border: 1px solid #e6edf5;
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  color: #2563eb;
+  box-shadow: 0 3px 12px rgba(30, 60, 90, 0.04);
+}
+
+.reminder-stat-card h3 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 25px;
+}
+
+.reminder-stat-card p {
+  color: #718096;
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+
+.notification-section {
+  background: white;
+  border: 1px solid #e6edf5;
+  border-radius: 13px;
+  overflow: hidden;
+  padding: 22px;
+}
+
+.notification-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #edf1f6;
+  gap: 12px;
+}
+
+.notification-section-header h2 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 18px;
+}
+
+.notification-section-header button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dce6f2;
+  background: white;
+  padding: 10px 15px;
+  border-radius: 8px;
+  color: #2563eb;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.notification-card {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+  padding: 20px 10px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.notification-card:last-child {
+  border-bottom: none;
+}
+
+.notification-card.unread {
+  background: #f8fbff;
+  border-radius: 10px;
+}
+
+.notification-icon {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-content h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #172b4d;
+}
+
+.notification-content p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+
+.notification-content span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.notification-content small {
+  display: block;
+  margin-top: 8px;
+  color: #2563eb;
+  font-size: 12px;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.notification-actions button {
+  border: none;
+  background: #f1f5f9;
+  color: #718096;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 7px;
+}
+
+.notification-actions button:hover {
+  color: #2563eb;
+  background: #eaf3ff;
+}
+
+.notification-empty {
+  min-height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 25px;
+}
+
+.notification-empty h3 {
+  color: #172b4d;
+  margin: 0;
+}
+
+.notification-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .reminders-page {
+    padding: 15px;
+  }
+
+  .reminders-header h1 {
+    font-size: 21px;
+  }
+
+  .reminder-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .notification-card {
+    flex-wrap: wrap;
+  }
+
+  .notification-section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

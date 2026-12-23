@@ -13,9 +13,11 @@ const connectDB = async () => {
     console.log(`MongoDB Connected: ${connection.connection.host}`);
     console.log(`Database: ${connection.connection.name}`);
 
+    return connection;
+
   } catch (error) {
     console.error("MongoDB Connection Failed:", error.message);
-    process.exit(1);
+    throw error;
   }
 };
 

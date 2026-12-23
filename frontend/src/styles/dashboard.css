@@ -1042,3 +1042,26 @@
     display: none;
   }
 }
+
+/* Notification Count Badge */
+.topbar-notification {
+  position: relative;
+}
+
+.notification-count {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 20px;
+  border: 2px solid #ffffff;
+}

@@ -541,3 +541,137 @@
     padding: 18px;
   }
 }
+
+/* Document Upload Section */
+
+.document-upload-section {
+  margin-top: 12px;
+  padding: 18px;
+  border: 1px solid #dce6f2;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.document-upload-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  color: #2563eb;
+}
+
+.document-upload-heading h4 {
+  color: #172b4d;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 5px;
+}
+
+.document-upload-heading p {
+  color: #718096;
+  font-size: 12px;
+  margin: 0;
+}
+
+.document-upload-box {
+  min-height: 145px;
+  border: 2px dashed #9bb8e5;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  background: #ffffff;
+  color: #2563eb;
+  transition: 0.2s ease;
+}
+
+.document-upload-box:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.document-upload-box input {
+  display: none;
+}
+
+.document-upload-box strong {
+  color: #263b59;
+  font-size: 14px;
+}
+
+.document-upload-box span {
+  color: #8291a8;
+  font-size: 12px;
+}
+
+.selected-document-file,
+.existing-document-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid #dce6f2;
+  background: #ffffff;
+  border-radius: 9px;
+  color: #2563eb;
+}
+
+.selected-document-file div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.selected-document-file strong {
+  color: #263b59;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.selected-document-file span {
+  color: #8291a8;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.selected-document-file button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.existing-document-file {
+  font-size: 12px;
+  color: #263b59;
+}
+
+.existing-document-file span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.existing-document-file button {
+  border: none;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .document-upload-section {
+    padding: 12px;
+  }
+
+  .document-upload-box {
+    min-height: 125px;
+  }
+}

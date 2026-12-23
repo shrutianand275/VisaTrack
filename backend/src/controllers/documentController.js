@@ -1,12 +1,19 @@
 const Document = require("../models/Document");
 
-// @desc Get all documents belonging to logged-in user
-// @route GET /api/documents
+const {
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  generatePrivateUrl,
+} = require("../services/cloudinaryService");
+
+// GET ALL DOCUMENTS
 const getDocuments = async (req, res, next) => {
   try {
     const documents = await Document.find({
       user: req.user.id,
-    }).sort({ createdAt: -1 });
+    })
+      .select("+cloudinaryPublicId")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -18,8 +25,7 @@ const getDocuments = async (req, res, next) => {
   }
 };
 
-// @desc Add a new document
-// @route POST /api/documents
+// CREATE DOCUMENT
 const createDocument = async (req, res, next) => {
   try {
     const {
@@ -36,7 +42,7 @@ const createDocument = async (req, res, next) => {
     if (!documentName || !documentType) {
       return res.status(400).json({
         success: false,
-        message: "Document name and type are required",
+        message: "Document name and type are required.",
       });
     }
 
@@ -47,7 +53,7 @@ const createDocument = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Expiry date cannot be before issue date",
+        message: "Expiry date cannot be before issue date.",
       });
     }
 
@@ -65,7 +71,7 @@ const createDocument = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: "Document added successfully",
+      message: "Document added successfully.",
       document,
     });
   } catch (error) {
@@ -73,19 +79,18 @@ const createDocument = async (req, res, next) => {
   }
 };
 
-// @desc Get one document
-// @route GET /api/documents/:id
+// GET SINGLE DOCUMENT
 const getDocumentById = async (req, res, next) => {
   try {
     const document = await Document.findOne({
       _id: req.params.id,
       user: req.user.id,
-    });
+    }).select("+cloudinaryPublicId");
 
     if (!document) {
       return res.status(404).json({
         success: false,
-        message: "Document not found",
+        message: "Document not found.",
       });
     }
 
@@ -94,19 +99,11 @@ const getDocumentById = async (req, res, next) => {
       document,
     });
   } catch (error) {
-    if (error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid document ID",
-      });
-    }
-
     next(error);
   }
 };
 
-// @desc Update a document
-// @route PUT /api/documents/:id
+// UPDATE DOCUMENT
 const updateDocument = async (req, res, next) => {
   try {
     const allowedFields = [
@@ -135,7 +132,7 @@ const updateDocument = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Expiry date cannot be before issue date",
+        message: "Expiry date cannot be before issue date.",
       });
     }
 
@@ -157,55 +154,196 @@ const updateDocument = async (req, res, next) => {
     if (!document) {
       return res.status(404).json({
         success: false,
-        message: "Document not found",
+        message: "Document not found.",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "Document updated successfully",
+      message: "Document updated successfully.",
       document,
     });
   } catch (error) {
-    if (error.name === "CastError") {
+    next(error);
+  }
+};
+
+// DELETE DOCUMENT AND ITS CLOUDINARY FILE
+const deleteDocument = async (req, res, next) => {
+  try {
+    const document = await Document.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    }).select("+cloudinaryPublicId");
+
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found.",
+      });
+    }
+
+    if (document.cloudinaryPublicId) {
+      await deleteFromCloudinary(
+        document.cloudinaryPublicId,
+        document.cloudinaryResourceType
+      );
+    }
+
+    await document.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Document and associated file deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// UPLOAD DOCUMENT FILE
+const uploadDocumentFile = async (req, res, next) => {
+  let uploadedFile;
+
+  try {
+    if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Invalid document ID",
+        message: "Please select a file.",
       });
+    }
+
+    const document = await Document.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    }).select("+cloudinaryPublicId");
+
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found.",
+      });
+    }
+
+    uploadedFile = await uploadToCloudinary(
+      req.file,
+      req.user.id
+    );
+
+    // Save new file reference first.
+    const oldPublicId = document.cloudinaryPublicId;
+    const oldResourceType = document.cloudinaryResourceType;
+
+    document.fileUrl = uploadedFile.secureUrl;
+    document.cloudinaryPublicId = uploadedFile.publicId;
+    document.cloudinaryResourceType = uploadedFile.resourceType;
+    document.originalFilename = uploadedFile.originalFilename;
+    document.fileSize = uploadedFile.size;
+
+    await document.save();
+
+    // Delete old file only after database save succeeds.
+    if (oldPublicId) {
+      try {
+        await deleteFromCloudinary(
+          oldPublicId,
+          oldResourceType
+        );
+      } catch (cleanupError) {
+        console.error("Old Cloudinary file cleanup failed:", cleanupError.message);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Document uploaded successfully.",
+      document,
+    });
+  } catch (error) {
+    if (uploadedFile?.publicId) {
+      try {
+        await deleteFromCloudinary(
+          uploadedFile.publicId,
+          uploadedFile.resourceType
+        );
+      } catch (cleanupError) {
+        console.error("Upload cleanup failed:", cleanupError.message);
+      }
     }
 
     next(error);
   }
 };
 
-// @desc Delete a document
-// @route DELETE /api/documents/:id
-const deleteDocument = async (req, res, next) => {
+// GENERATE PRIVATE DOWNLOAD URL
+const getDocumentFileUrl = async (req, res, next) => {
   try {
-    const document = await Document.findOneAndDelete({
+    const document = await Document.findOne({
       _id: req.params.id,
       user: req.user.id,
+    }).select("+cloudinaryPublicId");
+
+    if (!document || !document.cloudinaryPublicId) {
+      return res.status(404).json({
+        success: false,
+        message: "Uploaded file not found.",
+      });
+    }
+
+    const downloadUrl = generatePrivateUrl(
+      document.cloudinaryPublicId,
+      document.cloudinaryResourceType
+    );
+
+    res.status(200).json({
+      success: true,
+      downloadUrl,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// REMOVE UPLOADED FILE
+const removeDocumentFile = async (req, res, next) => {
+  try {
+    const document = await Document.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    }).select("+cloudinaryPublicId");
 
     if (!document) {
       return res.status(404).json({
         success: false,
-        message: "Document not found",
+        message: "Document not found.",
       });
     }
+
+    if (!document.cloudinaryPublicId) {
+      return res.status(404).json({
+        success: false,
+        message: "No uploaded file found.",
+      });
+    }
+
+    await deleteFromCloudinary(
+      document.cloudinaryPublicId,
+      document.cloudinaryResourceType
+    );
+
+    document.fileUrl = "";
+    document.cloudinaryPublicId = "";
+    document.cloudinaryResourceType = "image";
+    document.originalFilename = null;
+    document.fileSize = null;
+
+    await document.save();
 
     res.status(200).json({
       success: true,
-      message: "Document deleted successfully",
+      message: "Uploaded file removed successfully.",
     });
   } catch (error) {
-    if (error.name === "CastError") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid document ID",
-      });
-    }
-
     next(error);
   }
 };
@@ -216,4 +354,7 @@ module.exports = {
   getDocumentById,
   updateDocument,
   deleteDocument,
+  uploadDocumentFile,
+  getDocumentFileUrl,
+  removeDocumentFile,
 };

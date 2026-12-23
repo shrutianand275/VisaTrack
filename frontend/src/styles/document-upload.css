@@ -1,0 +1,126 @@
+.document-upload-card {
+  background: #ffffff;
+  border: 1px solid #e5ebf2;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 18px;
+}
+
+.document-upload-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #176bc0;
+  margin-bottom: 18px;
+}
+
+.document-upload-heading h3 {
+  color: #18314f;
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.document-upload-heading p {
+  color: #8290a3;
+  font-size: 12px;
+  margin: 0;
+}
+
+.document-file-input {
+  min-height: 135px;
+  border: 2px dashed #cbd9e9;
+  background: #f8fbff;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #347fc5;
+}
+
+.document-file-input strong {
+  font-size: 13px;
+}
+
+.document-file-input span {
+  color: #8493a6;
+  font-size: 11px;
+}
+
+.document-file-input input {
+  display: none;
+}
+
+.selected-file {
+  color: #435b76;
+  font-size: 12px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.document-upload-button {
+  margin-top: 14px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px;
+  color: #fff;
+  background: #176bc0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.document-upload-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.uploaded-document {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f7f9fc;
+  border: 1px solid #e9eef5;
+  padding: 12px;
+  border-radius: 9px;
+  color: #347fc5;
+}
+
+.uploaded-document-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.uploaded-document-info strong,
+.uploaded-document-info span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.uploaded-document-info strong {
+  color: #263d59;
+  font-size: 12px;
+}
+
+.uploaded-document-info span {
+  color: #8997a8;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.uploaded-document button {
+  border: 0;
+  background: white;
+  color: #52708e;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.uploaded-document button:hover {
+  background: #e9f2ff;
+  color: #176bc0;
+}

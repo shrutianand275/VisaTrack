@@ -2,15 +2,20 @@ require("dotenv").config();
 
 const app = require("./app");
 const connectDB = require("./config/database");
+const { startReminderJob } = require("./jobs/reminderJob");
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
-    // Connect MongoDB first
-    await connectDB();
+    console.log("Starting VisaTrack server...");
 
-    // Start server only after successful DB connection
+    await connectDB();
+    console.log("MongoDB connection completed.");
+
+    startReminderJob();
+    console.log("Reminder job initialized.");
+
     const server = app.listen(PORT, () => {
       console.log(`VisaTrack server running on port ${PORT}`);
     });
@@ -20,16 +25,16 @@ const startServer = async () => {
       process.exit(1);
     });
 
-    // Graceful shutdown
     process.on("SIGTERM", () => {
-      server.close(() => {
-        console.log("VisaTrack server closed");
-        process.exit(0);
-      });
+      server.close(() => process.exit(0));
+    });
+
+    process.on("SIGINT", () => {
+      server.close(() => process.exit(0));
     });
 
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error("Server startup failed:", error);
     process.exit(1);
   }
 };

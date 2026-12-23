@@ -66,6 +66,7 @@ const documentSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Cloudinary file information
     fileUrl: {
       type: String,
       default: "",
@@ -74,6 +75,23 @@ const documentSchema = new mongoose.Schema(
     cloudinaryPublicId: {
       type: String,
       default: "",
+      select: false,
+    },
+
+    cloudinaryResourceType: {
+      type: String,
+      enum: ["image", "raw", "video"],
+      default: "image",
+    },
+
+    originalFilename: {
+      type: String,
+      default: null,
+    },
+
+    fileSize: {
+      type: Number,
+      default: null,
     },
   },
   { timestamps: true }
