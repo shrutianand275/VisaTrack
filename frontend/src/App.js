@@ -14,6 +14,7 @@ import Documents from "./pages/Documents";
 import VisaManagement from "./pages/VisaManagement";
 import Reminders from "./pages/Reminders";
 import TravelHistory from "./pages/TravelHistory";
+import Settings from "./pages/Settings";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 
@@ -36,6 +37,7 @@ function App() {
             <Route path="/visa-tracker" element={<VisaManagement />} />
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/travel-history" element={<TravelHistory />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />

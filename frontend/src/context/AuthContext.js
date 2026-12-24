@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
 
       try {
         const response = await api.get("/auth/profile");
-        setUser(response.data.user);
+        saveUser(response.data.user);
       } catch (error) {
         localStorage.removeItem("visatrack_token");
         localStorage.removeItem("visatrack_user");
@@ -37,14 +37,37 @@ export const AuthProvider = ({ children }) => {
     verifySession();
   }, []);
 
-  const saveSession = (data) => {
-    localStorage.setItem("visatrack_token", data.token);
+  const saveUser = (userData) => {
     localStorage.setItem(
       "visatrack_user",
-      JSON.stringify(data.user)
+      JSON.stringify(userData)
     );
 
-    setUser(data.user);
+    setUser(userData);
+  };
+
+  const saveSession = (data) => {
+    localStorage.setItem("visatrack_token", data.token);
+    saveUser(data.user);
+  };
+
+  const updateUser = (userData) => {
+    setUser((previous) => ({
+      ...previous,
+      ...userData,
+    }));
+
+    const existingUser = JSON.parse(
+      localStorage.getItem("visatrack_user") || "{}"
+    );
+
+    localStorage.setItem(
+      "visatrack_user",
+      JSON.stringify({
+        ...existingUser,
+        ...userData,
+      })
+    );
   };
 
   const register = async (formData) => {
@@ -73,6 +96,7 @@ export const AuthProvider = ({ children }) => {
         register,
         login,
         logout,
+        updateUser,
       }}
     >
       {children}
