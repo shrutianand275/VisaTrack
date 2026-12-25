@@ -45,6 +45,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    reminderDaysBefore: {
+      type: [Number],
+      enum: [90, 60, 30, 7, 1],
+      default: [90, 60, 30, 7, 1],
+    },
   },
   {
     timestamps: true,

@@ -1,12 +1,17 @@
 import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+
 import {
   Files,
   ShieldCheck,
   Clock,
   AlertTriangle,
-  Plus,
   Plane,
   ArrowUpRight,
+  CalendarDays,
+  MapPin,
+  CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 
 import Sidebar from "../components/dashboard/Sidebar";
@@ -21,44 +26,93 @@ import "../styles/dashboard.css";
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [collapsed, setCollapsed] = useState(false);
-  const [documents, setDocuments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  // FETCH DOCUMENTS FROM MONGODB
+  const [documents, setDocuments] = useState([]);
+  const [trips, setTrips] = useState([]);
+
+  const [documentsLoading, setDocumentsLoading] = useState(true);
+  const [tripsLoading, setTripsLoading] = useState(true);
+
+  const [documentError, setDocumentError] = useState("");
+  const [tripError, setTripError] = useState("");
+
+  // FETCH DOCUMENTS
   const fetchDocuments = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
+      setDocumentsLoading(true);
+      setDocumentError("");
 
       const response = await api.get("/documents");
+      const data = response.data;
 
-      setDocuments(response.data.documents || []);
+      setDocuments(
+        Array.isArray(data.documents)
+          ? data.documents
+          : Array.isArray(data.data)
+            ? data.data
+            : []
+      );
     } catch (err) {
       console.error("Dashboard document fetch error:", err);
 
-      setError(
+      setDocumentError(
         err.response?.data?.message ||
           "Unable to load your documents."
       );
     } finally {
-      setLoading(false);
+      setDocumentsLoading(false);
+    }
+  }, []);
+
+  // FETCH TRAVEL HISTORY
+  const fetchTrips = useCallback(async () => {
+    try {
+      setTripsLoading(true);
+      setTripError("");
+
+      const response = await api.get("/travels");
+      const data = response.data;
+
+      setTrips(
+        Array.isArray(data.travels)
+          ? data.travels
+          : Array.isArray(data.data)
+            ? data.data
+            : Array.isArray(data)
+              ? data
+              : []
+      );
+    } catch (err) {
+      console.error("Dashboard travel fetch error:", err);
+
+      setTripError(
+        err.response?.data?.message ||
+          "Unable to load your travel history."
+      );
+    } finally {
+      setTripsLoading(false);
     }
   }, []);
 
   // INITIAL FETCH + AUTOMATIC REFRESH
   useEffect(() => {
     fetchDocuments();
+    fetchTrips();
 
-    const handleDocumentsUpdated = () => {
-      fetchDocuments();
-    };
+    const handleDocumentsUpdated = () => fetchDocuments();
+    const handleTravelsUpdated = () => fetchTrips();
 
     window.addEventListener(
       "visatrack-documents-updated",
       handleDocumentsUpdated
+    );
+
+    window.addEventListener(
+      "visatrack-travels-updated",
+      handleTravelsUpdated
     );
 
     return () => {
@@ -66,10 +120,15 @@ const Dashboard = () => {
         "visatrack-documents-updated",
         handleDocumentsUpdated
       );
-    };
-  }, [fetchDocuments]);
 
-  // CALCULATE DOCUMENT STATISTICS
+      window.removeEventListener(
+        "visatrack-travels-updated",
+        handleTravelsUpdated
+      );
+    };
+  }, [fetchDocuments, fetchTrips]);
+
+  // DOCUMENT STATISTICS
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -79,13 +138,11 @@ const Dashboard = () => {
 
   const validDocuments = documentsWithExpiry.filter((doc) => {
     const expiry = new Date(doc.expiryDate);
-
     return !isNaN(expiry.getTime()) && expiry >= today;
   });
 
   const expiredDocuments = documentsWithExpiry.filter((doc) => {
     const expiry = new Date(doc.expiryDate);
-
     return !isNaN(expiry.getTime()) && expiry < today;
   });
 
@@ -102,23 +159,55 @@ const Dashboard = () => {
     return days >= 0 && days <= 30;
   });
 
-  // QUICK ACTION EVENT HANDLER
-  useEffect(() => {
-    const handleFeature = (event) => {
-      console.log(
-        `${event.detail} module will be implemented next.`
-      );
-    };
+  // TRAVEL STATISTICS
+  const upcomingTrips = trips.filter(
+    (trip) => trip.status === "Upcoming"
+  );
 
-    window.addEventListener("visatrack-feature", handleFeature);
+  const ongoingTrips = trips.filter(
+    (trip) => trip.status === "Ongoing"
+  );
 
-    return () => {
-      window.removeEventListener(
-        "visatrack-feature",
-        handleFeature
-      );
-    };
-  }, []);
+  const completedTrips = trips.filter(
+    (trip) => trip.status === "Completed"
+  );
+
+  // RECENT / UPCOMING TRIPS
+  const recentTrips = [...trips]
+    .sort(
+      (a, b) =>
+        new Date(a.departureDate) - new Date(b.departureDate)
+    )
+    .slice(0, 4);
+
+  // DATE FORMAT
+  const formatDate = (date) => {
+    if (!date) return "Not available";
+
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) {
+      return "Not available";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  };
+
+  // STATUS CLASS
+  const getTripStatusClass = (status) => {
+    if (status === "Completed") return "completed";
+    if (status === "Ongoing") return "ongoing";
+    return "upcoming";
+  };
+
+  // NAVIGATION
+  const goToDocuments = () => navigate("/documents");
+  const goToTravelHistory = () => navigate("/travel-history");
 
   return (
     <div className="dashboard-layout">
@@ -155,18 +244,30 @@ const Dashboard = () => {
             </div>
           </section>
 
-          {/* ERROR MESSAGE */}
-          {error && (
+          {/* DOCUMENT ERROR */}
+          {documentError && (
             <div className="alert alert-danger">
-              {error}
+              {documentError}
             </div>
           )}
 
           {/* DOCUMENT STATISTICS */}
+          <div className="dashboard-section-title">
+            <h2>Document Overview</h2>
+
+            <button
+              type="button"
+              onClick={goToDocuments}
+              className="dashboard-text-link"
+            >
+              View Documents <ArrowUpRight size={15} />
+            </button>
+          </div>
+
           <section className="dashboard-stats">
             <StatCard
               title="Total Documents"
-              value={loading ? "..." : documents.length}
+              value={documentsLoading ? "..." : documents.length}
               description="Documents in your account"
               icon={Files}
               color="blue"
@@ -174,7 +275,7 @@ const Dashboard = () => {
 
             <StatCard
               title="Valid Documents"
-              value={loading ? "..." : validDocuments.length}
+              value={documentsLoading ? "..." : validDocuments.length}
               description="Currently valid"
               icon={ShieldCheck}
               color="green"
@@ -182,7 +283,7 @@ const Dashboard = () => {
 
             <StatCard
               title="Expiring Soon"
-              value={loading ? "..." : expiringDocuments.length}
+              value={documentsLoading ? "..." : expiringDocuments.length}
               description="Expiring within 30 days"
               icon={Clock}
               color="orange"
@@ -190,102 +291,154 @@ const Dashboard = () => {
 
             <StatCard
               title="Expired Documents"
-              value={loading ? "..." : expiredDocuments.length}
+              value={documentsLoading ? "..." : expiredDocuments.length}
               description="Require your attention"
               icon={AlertTriangle}
               color="red"
             />
           </section>
 
-          {/* MAIN DASHBOARD GRID */}
-          <section className="dashboard-main-grid">
+          {/* TRAVEL STATISTICS */}
+          <div className="dashboard-section-title travel-overview-heading">
+            <h2>Travel Overview</h2>
 
-            {loading ? (
-              <div className="quick-actions-card">
+            <button
+              type="button"
+              onClick={goToTravelHistory}
+              className="dashboard-text-link"
+            >
+              View Travel History <ArrowUpRight size={15} />
+            </button>
+          </div>
+
+          {tripError && (
+            <div className="alert alert-danger">
+              {tripError}
+            </div>
+          )}
+
+          <section className="dashboard-stats">
+            <StatCard
+              title="Total Trips"
+              value={tripsLoading ? "..." : trips.length}
+              description="All your recorded trips"
+              icon={Plane}
+              color="blue"
+            />
+
+            <StatCard
+              title="Upcoming Trips"
+              value={tripsLoading ? "..." : upcomingTrips.length}
+              description="Trips planned ahead"
+              icon={CalendarDays}
+              color="orange"
+            />
+
+            <StatCard
+              title="Ongoing Trips"
+              value={tripsLoading ? "..." : ongoingTrips.length}
+              description="Currently travelling"
+              icon={MapPin}
+              color="purple"
+            />
+
+            <StatCard
+              title="Completed Trips"
+              value={tripsLoading ? "..." : completedTrips.length}
+              description="Successfully completed"
+              icon={CheckCircle2}
+              color="green"
+            />
+          </section>
+
+          {/* EXPIRY TABLE - FULL WIDTH */}
+          <section className="dashboard-main-grid dashboard-grid-single">
+            {documentsLoading ? (
+              <div className="expiry-card">
                 <p>Loading your documents...</p>
               </div>
             ) : (
               <ExpiryTable documents={documents} />
             )}
+          </section>
 
-            {/* QUICK ACTIONS */}
-            <div className="quick-actions-card">
-              <div className="section-heading">
-                <div>
-                  <h3>Quick Actions</h3>
-                  <p>Manage your travel essentials.</p>
-                </div>
+          {/* RECENT TRIPS */}
+          <section className="recent-trips-card">
+            <div className="section-heading">
+              <div>
+                <h3>Recent & Upcoming Trips</h3>
+                <p>Your travel plans at a glance.</p>
               </div>
 
               <button
-                className="quick-action-item"
                 type="button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("visatrack-feature", {
-                      detail: "Add Passport",
-                    })
-                  )
-                }
+                className="view-all-button"
+                onClick={goToTravelHistory}
               >
-                <div className="quick-action-icon blue">
-                  <Plus size={19} />
-                </div>
-
-                <div>
-                  <strong>Add Passport</strong>
-                  <span>Save passport information</span>
-                </div>
-
-                <ArrowUpRight size={17} />
-              </button>
-
-              <button
-                className="quick-action-item"
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("visatrack-feature", {
-                      detail: "Add Visa",
-                    })
-                  )
-                }
-              >
-                <div className="quick-action-icon purple">
-                  <Plus size={19} />
-                </div>
-
-                <div>
-                  <strong>Add Visa</strong>
-                  <span>Track your visa validity</span>
-                </div>
-
-                <ArrowUpRight size={17} />
-              </button>
-
-              <button
-                className="quick-action-item"
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("visatrack-feature", {
-                      detail: "Upload Document",
-                    })
-                  )
-                }
-              >
-                <div className="quick-action-icon orange">
-                  <Files size={19} />
-                </div>
-
-                <div>
-                  <strong>Upload Document</strong>
-                  <span>Store travel documents</span>
-                </div>
-
-                <ArrowUpRight size={17} />
+                View All <ArrowUpRight size={15} />
               </button>
             </div>
+
+            {tripsLoading ? (
+              <div className="trips-empty-state">
+                <RefreshCw size={22} className="dashboard-spin" />
+                <p>Loading your trips...</p>
+              </div>
+            ) : recentTrips.length === 0 ? (
+              <div className="trips-empty-state">
+                <div className="trips-empty-icon">
+                  <Plane size={25} />
+                </div>
+
+                <h4>No trips added yet</h4>
+
+                <p>
+                  Start organizing your journeys by adding your first travel plan.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={goToTravelHistory}
+                  className="dashboard-primary-button"
+                >
+                  Add Your First Trip
+                </button>
+              </div>
+            ) : (
+              <div className="recent-trips-list">
+                {recentTrips.map((trip) => (
+                  <div className="recent-trip-item" key={trip._id}>
+                    <div className="recent-trip-icon">
+                      <Plane size={20} />
+                    </div>
+
+                    <div className="recent-trip-details">
+                      <strong>
+                        {trip.destinationCity
+                          ? `${trip.destinationCity}, ${trip.destinationCountry}`
+                          : trip.destinationCountry}
+                      </strong>
+
+                      <span>
+                        {formatDate(trip.departureDate)}
+                        {" — "}
+                        {formatDate(trip.returnDate)}
+                      </span>
+
+                      <small>{trip.purpose || "Travel"}</small>
+                    </div>
+
+                    <span
+                      className={`trip-status-badge ${getTripStatusClass(
+                        trip.status
+                      )}`}
+                    >
+                      {trip.status || "Upcoming"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* SECURITY BANNER */}

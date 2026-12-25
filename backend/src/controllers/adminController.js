@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const Document = require("../models/Document");
 const Travel = require("../models/Travel");
+const ActivityLog = require("../models/ActivityLog");
 
 // Dashboard statistics
 const getDashboardStats = async (req, res) => {
@@ -127,8 +128,22 @@ const updateUserStatus = async (req, res) => {
       });
     }
 
+    if (user.isActive === isActive) {
+      return res.status(400).json({
+        success: false,
+        message: `User is already ${isActive ? "active" : "inactive"}`,
+      });
+    }
+
     user.isActive = isActive;
     await user.save();
+
+    await ActivityLog.create({
+      admin: req.user.id,
+      action: isActive ? "USER_ACTIVATED" : "USER_DEACTIVATED",
+      targetUser: user._id,
+      description: `${user.fullName} was ${isActive ? "activated" : "deactivated"}`,
+    });
 
     res.status(200).json({
       success: true,
@@ -141,6 +156,8 @@ const updateUserStatus = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Update user status error:", error);
+
     res.status(500).json({
       success: false,
       message: "Unable to update user status",
@@ -148,73 +165,35 @@ const updateUserStatus = async (req, res) => {
   }
 };
 
-// Get documents across all users
-const getAllDocuments = async (req, res) => {
-  try {
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
-
-    const filter = {};
-
-    if (req.query.type) {
-      filter.documentType = req.query.type;
-    }
-
-    const now = new Date();
-    const next30Days = new Date();
-    next30Days.setDate(now.getDate() + 30);
-
-    if (req.query.status === "expired") {
-      filter.expiryDate = { $lt: now, $ne: null };
-    } else if (req.query.status === "expiring") {
-      filter.expiryDate = { $gte: now, $lte: next30Days };
-    } else if (req.query.status === "valid") {
-      filter.$or = [
-        { expiryDate: null },
-        { expiryDate: { $gt: next30Days } },
-      ];
-    }
-
-    const [documents, total] = await Promise.all([
-      Document.find(filter)
-        .select(
-          "documentName documentType country issueDate expiryDate createdAt user"
-        )
-        .populate("user", "fullName email")
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-
-      Document.countDocuments(filter),
-    ]);
-
-    res.status(200).json({
-      success: true,
-      documents,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Unable to fetch documents",
-    });
-  }
-};
-
 // Compliance report
 const getComplianceReport = async (req, res) => {
   try {
-    const now = new Date();
-    const next30Days = new Date();
-    next30Days.setDate(now.getDate() + 30);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    const [byType, expired, expiring, valid] = await Promise.all([
+    const next30Days = new Date(today);
+    next30Days.setDate(next30Days.getDate() + 30);
+
+    const [expired, expiring, valid, byType] = await Promise.all([
+      Document.countDocuments({
+        expiryDate: { $lt: today },
+      }),
+
+      Document.countDocuments({
+        expiryDate: {
+          $gte: today,
+          $lte: next30Days,
+        },
+      }),
+
+      Document.countDocuments({
+        $or: [
+          { expiryDate: { $gt: next30Days } },
+          { expiryDate: null },
+          { expiryDate: { $exists: false } },
+        ],
+      }),
+
       Document.aggregate([
         {
           $group: {
@@ -222,26 +201,10 @@ const getComplianceReport = async (req, res) => {
             count: { $sum: 1 },
           },
         },
-        { $sort: { count: -1 } },
       ]),
-
-      Document.countDocuments({
-        expiryDate: { $lt: now, $ne: null },
-      }),
-
-      Document.countDocuments({
-        expiryDate: { $gte: now, $lte: next30Days },
-      }),
-
-      Document.countDocuments({
-        $or: [
-          { expiryDate: null },
-          { expiryDate: { $gt: next30Days } },
-        ],
-      }),
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       report: {
         expired,
@@ -251,9 +214,219 @@ const getComplianceReport = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Compliance report error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to generate compliance report.",
+    });
+  }
+};
+
+// Get documents with restricted information for admin
+const getAllDocuments = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
+    const skip = (page - 1) * limit;
+
+    const { status, type } = req.query;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const next30Days = new Date(today);
+    next30Days.setDate(next30Days.getDate() + 30);
+
+    const filter = {};
+
+    if (type) {
+      filter.documentType = type;
+    }
+
+    if (status === "expired") {
+      filter.expiryDate = { $lt: today };
+    } else if (status === "expiring") {
+      filter.expiryDate = {
+        $gte: today,
+        $lte: next30Days,
+      };
+    } else if (status === "valid") {
+      filter.$or = [
+        { expiryDate: { $gt: next30Days } },
+        { expiryDate: null },
+        { expiryDate: { $exists: false } },
+      ];
+    }
+
+    const [documents, total] = await Promise.all([
+      Document.find(filter)
+        .select("documentName documentType country expiryDate user")
+        .populate("user", "fullName email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      Document.countDocuments(filter),
+    ]);
+
+    const safeDocuments = documents.map((doc) => {
+      let documentStatus = "Valid";
+
+      if (doc.expiryDate) {
+        const expiry = new Date(doc.expiryDate);
+        expiry.setHours(0, 0, 0, 0);
+
+        if (expiry < today) {
+          documentStatus = "Expired";
+        } else if (expiry <= next30Days) {
+          documentStatus = "Expiring Soon";
+        }
+      }
+
+      return {
+        _id: doc._id,
+        documentName: doc.documentName,
+        documentType: doc.documentType,
+        country: doc.country,
+        expiryDate: doc.expiryDate,
+        status: documentStatus,
+        owner: doc.user
+          ? {
+              fullName: doc.user.fullName,
+              email: doc.user.email,
+            }
+          : null,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      documents: safeDocuments,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Admin document monitoring error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch document records.",
+    });
+  }
+};
+
+// Admin Analytics
+const getAnalytics = async (req, res) => {
+  try {
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const userGrowth = await User.aggregate([
+      {
+        $match: {
+          role: "user",
+          createdAt: { $gte: sixMonthsAgo },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            month: { $month: "$createdAt" },
+            year: { $year: "$createdAt" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+    ]);
+
+    const documentTypes = await Document.aggregate([
+      {
+        $group: {
+          _id: "$documentType",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const documentExpiry = await Document.aggregate([
+      {
+        $match: {
+          expiryDate: { $exists: true, $ne: null },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            month: { $month: "$expiryDate" },
+            year: { $year: "$expiryDate" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      analytics: {
+        userGrowth,
+        documentTypes,
+        documentExpiry,
+      },
+    });
+  } catch (error) {
+    console.error("Analytics Error:", error);
     res.status(500).json({
       success: false,
-      message: "Unable to generate compliance report",
+      message: "Failed to fetch analytics",
+    });
+  }
+};
+
+// Get admin activity logs
+const getActivityLogs = async (req, res) => {
+  try {
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit) || 10, 1),
+      50
+    );
+
+    const [activities, total] = await Promise.all([
+      ActivityLog.find()
+        .populate("admin", "fullName email")
+        .populate("targetUser", "fullName email")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+
+      ActivityLog.countDocuments(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      activities,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Activity logs error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to fetch activity logs",
     });
   }
 };
@@ -262,6 +435,8 @@ module.exports = {
   getDashboardStats,
   getUsers,
   updateUserStatus,
+  getActivityLogs,
   getAllDocuments,
   getComplianceReport,
+  getAnalytics,
 };

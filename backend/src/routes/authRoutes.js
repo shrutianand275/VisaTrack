@@ -6,6 +6,7 @@ const {
   getProfile,
   updateProfile,
   changePassword,
+  updateReminderPreferences,
 } = require("../controllers/authController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -20,5 +21,5 @@ router.post("/login", login);
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
 router.put("/change-password", protect, changePassword);
-
+router.put("/reminder-preferences", protect, updateReminderPreferences);
 module.exports = router;

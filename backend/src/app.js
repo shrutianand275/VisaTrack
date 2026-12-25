@@ -3,6 +3,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
+
 const authRoutes = require("./routes/authRoutes");
 const documentRoutes = require("./routes/documentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
@@ -22,15 +23,29 @@ app.use(
   })
 );
 
-// Rate limiting
+// General API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: 300,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests. Please try again later.",
+  },
 });
 
-app.use("/api", apiLimiter);
+// Authentication rate limiter
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many authentication requests. Please try again later.",
+  },
+});
 
 // Body parsing
 app.use(express.json({ limit: "1mb" }));
@@ -55,8 +70,13 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Routes
-app.use("/api/auth", authRoutes);
+// Apply general rate limiter to API routes
+app.use("/api", apiLimiter);
+
+// Authentication routes
+app.use("/api/auth", authLimiter, authRoutes);
+
+// Other API routes
 app.use("/api/documents", documentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/travels", travelRoutes);

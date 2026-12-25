@@ -503,3 +503,26 @@
     padding: 19px;
   }
 }
+
+/* Ongoing trip status */
+.travel-status.ongoing {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+/* Four statistics cards */
+.travel-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .travel-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .travel-stats {
+    grid-template-columns: 1fr;
+  }
+}

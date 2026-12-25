@@ -311,3 +311,67 @@ exports.changePassword = async (req, res) => {
     });
   }
 };
+
+// Update Reminder Preferences
+exports.updateReminderPreferences = async (req, res) => {
+  try {
+    const { reminderDaysBefore } = req.body;
+
+    if (!Array.isArray(reminderDaysBefore)) {
+      return res.status(400).json({
+        success: false,
+        message: "Reminder preferences must be an array",
+      });
+    }
+
+    const allowedDays = [90, 60, 30, 7, 1];
+
+    const invalidDays = reminderDaysBefore.some(
+      (day) => !allowedDays.includes(Number(day))
+    );
+
+    if (invalidDays) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid reminder interval selected",
+      });
+    }
+
+    const preferences = [
+      ...new Set(reminderDaysBefore.map(Number)),
+    ].sort((a, b) => b - a);
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      {
+        $set: {
+          reminderDaysBefore: preferences,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Reminder preferences updated successfully",
+      reminderDaysBefore: user.reminderDaysBefore,
+    });
+  } catch (error) {
+    console.error("Reminder preferences error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to update reminder preferences",
+    });
+  }
+};

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Files,
@@ -15,6 +16,10 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [unreadCount, setUnreadCount] = useState(
+    Number(localStorage.getItem("visatrack_unread_count")) || 0
+  );
+
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
     { name: "My Documents", icon: Files, path: "/documents" },
@@ -23,9 +28,25 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
     { name: "Travel History", icon: Plane, path: "/travel-history" },
   ];
 
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
+  useEffect(() => {
+    const handleNotificationUpdate = (event) => {
+      setUnreadCount(event.detail?.unreadCount || 0);
+    };
+
+    window.addEventListener(
+      "visatrack-notification-count",
+      handleNotificationUpdate
+    );
+
+    return () => {
+      window.removeEventListener(
+        "visatrack-notification-count",
+        handleNotificationUpdate
+      );
+    };
+  }, []);
+
+  const isActive = (path) => location.pathname === path;
 
   return (
     <aside className={`dashboard-sidebar ${collapsed ? "collapsed" : ""}`}>
@@ -61,10 +82,13 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
               onClick={() => navigate(item.path)}
             >
               <Icon size={19} />
+
               {!collapsed && <span>{item.name}</span>}
 
-              {!collapsed && item.name === "Reminders" && (
-                <span className="sidebar-badge">0</span>
+              {item.name === "Reminders" && unreadCount > 0 && (
+                <span className="sidebar-badge">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
               )}
             </button>
           );
@@ -89,6 +113,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
 
         <div className="sidebar-security">
           <ShieldCheck size={20} />
+
           {!collapsed && (
             <div>
               <strong>Your documents</strong>
@@ -106,6 +131,7 @@ const Sidebar = ({ collapsed, setCollapsed }) => {
             size={18}
             className={collapsed ? "rotate-icon" : ""}
           />
+
           {!collapsed && <span>Collapse sidebar</span>}
         </button>
       </div>

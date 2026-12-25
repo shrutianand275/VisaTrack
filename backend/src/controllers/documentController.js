@@ -6,6 +6,24 @@ const {
   generatePrivateUrl,
 } = require("../services/cloudinaryService");
 
+// REMOVE INTERNAL CLOUDINARY DETAILS FROM API RESPONSES
+const getSafeDocument = (document) => {
+  const data = document.toObject
+    ? document.toObject()
+    : { ...document };
+
+  const {
+    cloudinaryPublicId,
+    fileUrl,
+    ...safeData
+  } = data;
+
+  return {
+    ...safeData,
+    hasFile: Boolean(cloudinaryPublicId),
+  };
+};
+
 // GET ALL DOCUMENTS
 const getDocuments = async (req, res, next) => {
   try {
@@ -15,10 +33,12 @@ const getDocuments = async (req, res, next) => {
       .select("+cloudinaryPublicId")
       .sort({ createdAt: -1 });
 
+    const safeDocuments = documents.map(getSafeDocument);
+
     res.status(200).json({
       success: true,
-      count: documents.length,
-      documents,
+      count: safeDocuments.length,
+      documents: safeDocuments,
     });
   } catch (error) {
     next(error);
@@ -72,7 +92,7 @@ const createDocument = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "Document added successfully.",
-      document,
+      document: getSafeDocument(document),
     });
   } catch (error) {
     next(error);
@@ -96,7 +116,7 @@ const getDocumentById = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      document,
+      document: getSafeDocument(document),
     });
   } catch (error) {
     next(error);
@@ -125,19 +145,42 @@ const updateDocument = async (req, res, next) => {
       }
     });
 
+    if (updates.issueDate === "") updates.issueDate = null;
+    if (updates.expiryDate === "") updates.expiryDate = null;
+
+    // Validate dates using existing and updated values.
+    const existingDocument = await Document.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
+
+    if (!existingDocument) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found.",
+      });
+    }
+
+    const finalIssueDate =
+      updates.issueDate !== undefined
+        ? updates.issueDate
+        : existingDocument.issueDate;
+
+    const finalExpiryDate =
+      updates.expiryDate !== undefined
+        ? updates.expiryDate
+        : existingDocument.expiryDate;
+
     if (
-      updates.issueDate &&
-      updates.expiryDate &&
-      new Date(updates.expiryDate) < new Date(updates.issueDate)
+      finalIssueDate &&
+      finalExpiryDate &&
+      new Date(finalExpiryDate) < new Date(finalIssueDate)
     ) {
       return res.status(400).json({
         success: false,
         message: "Expiry date cannot be before issue date.",
       });
     }
-
-    if (updates.issueDate === "") updates.issueDate = null;
-    if (updates.expiryDate === "") updates.expiryDate = null;
 
     const document = await Document.findOneAndUpdate(
       {
@@ -151,17 +194,10 @@ const updateDocument = async (req, res, next) => {
       }
     );
 
-    if (!document) {
-      return res.status(404).json({
-        success: false,
-        message: "Document not found.",
-      });
-    }
-
     res.status(200).json({
       success: true,
       message: "Document updated successfully.",
-      document,
+      document: getSafeDocument(document),
     });
   } catch (error) {
     next(error);
@@ -250,14 +286,17 @@ const uploadDocumentFile = async (req, res, next) => {
           oldResourceType
         );
       } catch (cleanupError) {
-        console.error("Old Cloudinary file cleanup failed:", cleanupError.message);
+        console.error(
+          "Old Cloudinary file cleanup failed:",
+          cleanupError.message
+        );
       }
     }
 
     res.status(200).json({
       success: true,
       message: "Document uploaded successfully.",
-      document,
+      document: getSafeDocument(document),
     });
   } catch (error) {
     if (uploadedFile?.publicId) {
@@ -267,7 +306,10 @@ const uploadDocumentFile = async (req, res, next) => {
           uploadedFile.resourceType
         );
       } catch (cleanupError) {
-        console.error("Upload cleanup failed:", cleanupError.message);
+        console.error(
+          "Upload cleanup failed:",
+          cleanupError.message
+        );
       }
     }
 

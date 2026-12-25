@@ -28,7 +28,6 @@ const initialForm = {
   returnDate: "",
   purpose: "Tourism",
   notes: "",
-  status: "Upcoming",
 };
 
 const purposes = [
@@ -43,7 +42,7 @@ const purposes = [
 
 const getDateValue = (date) => {
   if (!date) return "";
-  return new Date(date).toISOString().split("T")[0];
+  return new Date(date).toISOString().slice(0, 10);
 };
 
 const formatDate = (date) =>
@@ -58,11 +57,14 @@ const getPurposeIcon = (purpose) => {
     case "Business":
     case "Work":
       return <Briefcase size={18} />;
+
     case "Education":
       return <GraduationCap size={18} />;
+
     case "Medical":
     case "Family Visit":
       return <Heart size={18} />;
+
     default:
       return <Palmtree size={18} />;
   }
@@ -81,13 +83,17 @@ function TravelHistory() {
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
 
+  // Fetch travel records
   const fetchTravels = async () => {
     try {
       setLoading(true);
+
       const response = await api.get("/travels");
+
       setTravels(response.data.travels || []);
     } catch (error) {
       console.error("Travel fetch error:", error);
+
       alert(
         error.response?.data?.message ||
           "Unable to load travel history."
@@ -101,12 +107,14 @@ function TravelHistory() {
     fetchTravels();
   }, []);
 
+  // Open add trip modal
   const openAddModal = () => {
     setEditingId(null);
-    setForm(initialForm);
+    setForm({ ...initialForm });
     setModalOpen(true);
   };
 
+  // Open edit trip modal
   const openEditModal = (travel) => {
     setEditingId(travel._id);
 
@@ -117,12 +125,12 @@ function TravelHistory() {
       returnDate: getDateValue(travel.returnDate),
       purpose: travel.purpose || "Tourism",
       notes: travel.notes || "",
-      status: travel.status || "Upcoming",
     });
 
     setModalOpen(true);
   };
 
+  // Handle form changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -132,13 +140,21 @@ function TravelHistory() {
     }));
   };
 
+  // Save or update trip
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      new Date(form.returnDate) <
-      new Date(form.departureDate)
-    ) {
+    if (!form.destinationCountry.trim()) {
+      alert("Please enter destination country.");
+      return;
+    }
+
+    if (!form.departureDate || !form.returnDate) {
+      alert("Please select departure and return dates.");
+      return;
+    }
+
+    if (form.returnDate < form.departureDate) {
       alert("Return date cannot be before departure date.");
       return;
     }
@@ -155,7 +171,7 @@ function TravelHistory() {
       }
 
       setModalOpen(false);
-      setForm(initialForm);
+      setForm({ ...initialForm });
       setEditingId(null);
 
       await fetchTravels();
@@ -169,6 +185,7 @@ function TravelHistory() {
     }
   };
 
+  // Delete trip
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this trip?"
@@ -192,6 +209,7 @@ function TravelHistory() {
     }
   };
 
+  // Search and status filtering
   const filteredTravels = travels.filter((travel) => {
     const searchMatch = [
       travel.destinationCountry,
@@ -208,13 +226,32 @@ function TravelHistory() {
     return searchMatch && statusMatch;
   });
 
+  // Statistics
   const upcomingCount = travels.filter(
     (travel) => travel.status === "Upcoming"
+  ).length;
+
+  const ongoingCount = travels.filter(
+    (travel) => travel.status === "Ongoing"
   ).length;
 
   const completedCount = travels.filter(
     (travel) => travel.status === "Completed"
   ).length;
+
+  // Status CSS class
+  const getStatusClass = (status) => {
+    switch (status) {
+      case "Completed":
+        return "completed";
+
+      case "Ongoing":
+        return "ongoing";
+
+      default:
+        return "upcoming";
+    }
+  };
 
   return (
     <div className="dashboard-layout">
@@ -247,6 +284,7 @@ function TravelHistory() {
             </div>
 
             <button
+              type="button"
               className="add-travel-btn"
               onClick={openAddModal}
             >
@@ -262,6 +300,7 @@ function TravelHistory() {
               <div className="travel-stat-icon blue">
                 <Plane size={22} />
               </div>
+
               <div>
                 <span>Total Trips</span>
                 <h2>{travels.length}</h2>
@@ -272,6 +311,7 @@ function TravelHistory() {
               <div className="travel-stat-icon orange">
                 <Clock size={22} />
               </div>
+
               <div>
                 <span>Upcoming Trips</span>
                 <h2>{upcomingCount}</h2>
@@ -280,8 +320,20 @@ function TravelHistory() {
 
             <div className="travel-stat-card">
               <div className="travel-stat-icon green">
+                <Plane size={22} />
+              </div>
+
+              <div>
+                <span>Ongoing Trips</span>
+                <h2>{ongoingCount}</h2>
+              </div>
+            </div>
+
+            <div className="travel-stat-card">
+              <div className="travel-stat-icon green">
                 <MapPin size={22} />
               </div>
+
               <div>
                 <span>Completed Trips</span>
                 <h2>{completedCount}</h2>
@@ -295,6 +347,7 @@ function TravelHistory() {
 
             <div className="travel-search">
               <Search size={19} />
+
               <input
                 type="text"
                 placeholder="Search country, city or purpose..."
@@ -312,13 +365,14 @@ function TravelHistory() {
               >
                 <option value="All">All Trips</option>
                 <option value="Upcoming">Upcoming</option>
+                <option value="Ongoing">Ongoing</option>
                 <option value="Completed">Completed</option>
               </select>
             </div>
 
           </div>
 
-          {/* Trip Cards */}
+          {/* Trip Cards Heading */}
           <div className="travel-section-heading">
             <div>
               <h2>My Journeys</h2>
@@ -326,6 +380,7 @@ function TravelHistory() {
             </div>
           </div>
 
+          {/* Loading */}
           {loading ? (
             <div className="travel-empty">
               Loading travel history...
@@ -333,12 +388,15 @@ function TravelHistory() {
           ) : filteredTravels.length === 0 ? (
             <div className="travel-empty">
               <Plane size={42} />
+
               <h3>No trips found</h3>
+
               <p>
                 Add your first trip to start building your travel history.
               </p>
 
               <button
+                type="button"
                 className="add-travel-btn"
                 onClick={openAddModal}
               >
@@ -355,22 +413,22 @@ function TravelHistory() {
                   key={travel._id}
                 >
 
+                  {/* Card Header */}
                   <div className="travel-card-top">
                     <div className="travel-country-icon">
                       <Plane size={22} />
                     </div>
 
                     <span
-                      className={`travel-status ${
-                        travel.status === "Completed"
-                          ? "completed"
-                          : "upcoming"
-                      }`}
+                      className={`travel-status ${getStatusClass(
+                        travel.status
+                      )}`}
                     >
                       {travel.status}
                     </span>
                   </div>
 
+                  {/* Destination */}
                   <div className="travel-destination">
                     <h3>{travel.destinationCountry}</h3>
 
@@ -382,12 +440,15 @@ function TravelHistory() {
                     )}
                   </div>
 
+                  {/* Trip Details */}
                   <div className="travel-card-details">
 
                     <div>
                       <CalendarDays size={17} />
+
                       <span>
                         <small>Departure</small>
+
                         <strong>
                           {formatDate(travel.departureDate)}
                         </strong>
@@ -396,8 +457,10 @@ function TravelHistory() {
 
                     <div>
                       <CalendarDays size={17} />
+
                       <span>
                         <small>Return</small>
+
                         <strong>
                           {formatDate(travel.returnDate)}
                         </strong>
@@ -406,6 +469,7 @@ function TravelHistory() {
 
                     <div>
                       {getPurposeIcon(travel.purpose)}
+
                       <span>
                         <small>Travel Purpose</small>
                         <strong>{travel.purpose}</strong>
@@ -414,14 +478,18 @@ function TravelHistory() {
 
                   </div>
 
+                  {/* Notes */}
                   {travel.notes && (
                     <p className="travel-notes">
                       {travel.notes}
                     </p>
                   )}
 
+                  {/* Actions */}
                   <div className="travel-card-actions">
+
                     <button
+                      type="button"
                       onClick={() => openEditModal(travel)}
                     >
                       <Pencil size={15} />
@@ -429,12 +497,14 @@ function TravelHistory() {
                     </button>
 
                     <button
+                      type="button"
                       className="delete-trip-btn"
                       onClick={() => handleDelete(travel._id)}
                     >
                       <Trash2 size={15} />
                       Delete
                     </button>
+
                   </div>
 
                 </div>
@@ -450,16 +520,20 @@ function TravelHistory() {
       {modalOpen && (
         <div
           className="travel-modal-overlay"
-          onClick={() => setModalOpen(false)}
+          onClick={() => {
+            if (!saving) setModalOpen(false);
+          }}
         >
           <div
             className="travel-modal"
             onClick={(e) => e.stopPropagation()}
           >
 
+            {/* Modal Header */}
             <div className="travel-modal-header">
               <div>
                 <span>TRAVEL MANAGEMENT</span>
+
                 <h2>
                   {editingId ? "Edit Trip" : "Add New Trip"}
                 </h2>
@@ -467,18 +541,21 @@ function TravelHistory() {
 
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => setModalOpen(false)}
               >
                 <X size={21} />
               </button>
             </div>
 
+            {/* Travel Form */}
             <form onSubmit={handleSubmit}>
 
               <div className="travel-form-grid">
 
                 <div className="travel-form-group">
                   <label>Destination Country *</label>
+
                   <input
                     type="text"
                     name="destinationCountry"
@@ -492,6 +569,7 @@ function TravelHistory() {
 
                 <div className="travel-form-group">
                   <label>Destination City</label>
+
                   <input
                     type="text"
                     name="destinationCity"
@@ -504,6 +582,7 @@ function TravelHistory() {
 
                 <div className="travel-form-group">
                   <label>Departure Date *</label>
+
                   <input
                     type="date"
                     name="departureDate"
@@ -515,6 +594,7 @@ function TravelHistory() {
 
                 <div className="travel-form-group">
                   <label>Return Date *</label>
+
                   <input
                     type="date"
                     name="returnDate"
@@ -527,6 +607,7 @@ function TravelHistory() {
 
                 <div className="travel-form-group">
                   <label>Travel Purpose</label>
+
                   <select
                     name="purpose"
                     value={form.purpose}
@@ -540,20 +621,9 @@ function TravelHistory() {
                   </select>
                 </div>
 
-                <div className="travel-form-group">
-                  <label>Trip Status</label>
-                  <select
-                    name="status"
-                    value={form.status}
-                    onChange={handleChange}
-                  >
-                    <option value="Upcoming">Upcoming</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                </div>
-
                 <div className="travel-form-group full-width">
                   <label>Additional Notes</label>
+
                   <textarea
                     name="notes"
                     value={form.notes}
@@ -567,9 +637,11 @@ function TravelHistory() {
               </div>
 
               <div className="travel-modal-actions">
+
                 <button
                   type="button"
                   className="cancel-travel-btn"
+                  disabled={saving}
                   onClick={() => setModalOpen(false)}
                 >
                   Cancel
@@ -586,6 +658,7 @@ function TravelHistory() {
                     ? "Update Trip"
                     : "Save Trip"}
                 </button>
+
               </div>
 
             </form>

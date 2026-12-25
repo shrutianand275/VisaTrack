@@ -16,7 +16,12 @@ import Reminders from "./pages/Reminders";
 import TravelHistory from "./pages/TravelHistory";
 import Settings from "./pages/Settings";
 
+// Route protection
 import ProtectedRoute from "./routes/ProtectedRoute";
+import AdminRoute from "./routes/AdminRoute";
+
+// Admin Dashboard
+import AdminDashboard from "./pages/AdminDashboard";
 
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -31,6 +36,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
+          {/* Normal User Routes */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/documents" element={<Documents />} />
@@ -38,6 +44,14 @@ function App() {
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/travel-history" element={<TravelHistory />} />
             <Route path="/settings" element={<Settings />} />
+          </Route>
+
+          {/* Admin Routes */}
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={<AdminDashboard />}
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />

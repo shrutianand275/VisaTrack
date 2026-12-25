@@ -28,10 +28,15 @@ const Login = () => {
     try {
       setSubmitting(true);
 
-      await login(formData);
+      const response = await login(formData);
 
       toast.success("Welcome back to VisaTrack!");
-      navigate("/dashboard");
+
+      if (response.user.role === "admin") {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (error) {
       toast.error(
         error.response?.data?.message || "Login failed"
@@ -69,6 +74,7 @@ const Login = () => {
           <div className="auth-form">
             <span className="auth-subtitle">WELCOME BACK</span>
             <h1>Sign in to your account</h1>
+
             <p className="form-description">
               Enter your details to continue your journey.
             </p>

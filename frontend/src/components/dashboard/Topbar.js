@@ -15,7 +15,9 @@ function Topbar() {
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(
+    Number(localStorage.getItem("visatrack_unread_count")) || 0
+  );
 
   const fullName = user?.fullName || "User";
 
@@ -26,15 +28,22 @@ function Topbar() {
     .substring(0, 2)
     .toUpperCase();
 
-  // Fetch unread notification count
   const fetchUnreadCount = async () => {
     try {
       const response = await api.get("/notifications");
 
-      setUnreadCount(
-        response.data?.unreadCount ??
-        response.data?.data?.unreadCount ??
-        0
+      const data = response.data?.data || response.data;
+
+      const count = Number(data?.unreadCount) || 0;
+
+      setUnreadCount(count);
+
+      localStorage.setItem("visatrack_unread_count", String(count));
+
+      window.dispatchEvent(
+        new CustomEvent("visatrack-notification-count", {
+          detail: { unreadCount: count },
+        })
       );
     } catch (error) {
       console.error("Unable to fetch notification count:", error);
@@ -51,6 +60,7 @@ function Topbar() {
 
   const handleLogout = () => {
     setMenuOpen(false);
+    localStorage.removeItem("visatrack_unread_count");
     logout();
     navigate("/login");
   };
@@ -63,11 +73,16 @@ function Topbar() {
       </div>
 
       <div className="topbar-actions">
-
         {/* Notification Bell */}
         <button
+          type="button"
           className="topbar-notification"
-          title="View notifications"
+          title={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : "No unread notifications"
+          }
+          aria-label={`Notifications, ${unreadCount} unread`}
           onClick={() => navigate("/reminders")}
         >
           <Bell size={20} />
@@ -79,15 +94,15 @@ function Topbar() {
           )}
         </button>
 
-        {/* Profile */}
+        {/* Profile Dropdown */}
         <div className="topbar-profile-wrapper">
           <button
+            type="button"
             className="topbar-profile"
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-expanded={menuOpen}
           >
-            <div className="profile-avatar">
-              {initials}
-            </div>
+            <div className="profile-avatar">{initials}</div>
 
             <div className="profile-details">
               <strong>{fullName}</strong>
@@ -104,14 +119,13 @@ function Topbar() {
                 <span>{user?.email}</span>
               </div>
 
-              <button onClick={handleLogout}>
+              <button type="button" onClick={handleLogout}>
                 <LogOut size={17} />
                 Sign Out
               </button>
             </div>
           )}
         </div>
-
       </div>
     </header>
   );

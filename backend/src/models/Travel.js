@@ -49,13 +49,14 @@ const travelSchema = new mongoose.Schema(
 
     notes: {
       type: String,
+      trim: true,
       maxlength: 1000,
       default: "",
     },
 
     status: {
       type: String,
-      enum: ["Upcoming", "Completed"],
+      enum: ["Upcoming", "Ongoing", "Completed"],
       default: "Upcoming",
     },
   },
@@ -74,5 +75,7 @@ travelSchema.pre("validate", function () {
     );
   }
 });
+
+travelSchema.index({ user: 1, departureDate: -1 });
 
 module.exports = mongoose.model("Travel", travelSchema);

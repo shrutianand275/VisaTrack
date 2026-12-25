@@ -1065,3 +1065,240 @@
   border-radius: 20px;
   border: 2px solid #ffffff;
 }
+
+/* ==========================================
+   DASHBOARD SECTION HEADINGS
+========================================== */
+
+.dashboard-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 15px;
+}
+
+.dashboard-section-title h2 {
+  color: var(--vt-navy);
+  font-size: 17px;
+  font-weight: 750;
+  margin: 0;
+}
+
+.dashboard-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--vt-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-text-link:hover {
+  color: var(--vt-primary-dark);
+}
+
+.travel-overview-heading {
+  margin-top: 28px;
+}
+
+/* ==========================================
+   RECENT TRIPS
+========================================== */
+
+.recent-trips-card {
+  margin-top: 22px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid var(--vt-border);
+  border-radius: 15px;
+  box-shadow: 0 3px 12px rgba(20, 43, 74, 0.03);
+}
+
+.recent-trips-card .section-heading {
+  margin-bottom: 15px;
+}
+
+.recent-trips-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-trip-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 8px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.recent-trip-item:last-child {
+  border-bottom: none;
+}
+
+.recent-trip-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eaf2ff;
+  color: #2878e5;
+  border-radius: 12px;
+}
+
+.recent-trip-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-trip-details strong {
+  display: block;
+  color: #304763;
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.recent-trip-details span {
+  display: block;
+  color: #8290a5;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.recent-trip-details small {
+  display: block;
+  color: #a0aabb;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.trip-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 30px;
+  font-size: 9px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.trip-status-badge.upcoming {
+  background: #fff3df;
+  color: #c17a14;
+}
+
+.trip-status-badge.ongoing {
+  background: #e6efff;
+  color: #2563c7;
+}
+
+.trip-status-badge.completed {
+  background: #e6f8ef;
+  color: #16834c;
+}
+
+/* EMPTY TRIPS */
+
+.trips-empty-state {
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px 15px;
+}
+
+.trips-empty-icon {
+  width: 55px;
+  height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #edf4ff;
+  color: #2878e5;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+
+.trips-empty-state h4 {
+  color: #344b68;
+  font-size: 13px;
+  font-weight: 750;
+  margin: 0 0 7px;
+}
+
+.trips-empty-state p {
+  max-width: 330px;
+  color: #96a2b3;
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 0 0 14px;
+}
+
+.dashboard-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  background: var(--vt-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-primary-button:hover {
+  background: var(--vt-primary-dark);
+}
+
+.dashboard-spin {
+  color: var(--vt-primary);
+  animation: dashboardSpin 1s linear infinite;
+}
+
+@keyframes dashboardSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* RESPONSIVE RECENT TRIPS */
+
+@media (max-width: 600px) {
+  .recent-trips-card {
+    padding: 15px;
+  }
+
+  .recent-trip-item {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .recent-trip-icon {
+    width: 37px;
+    height: 37px;
+  }
+
+  .trip-status-badge {
+    margin-left: 46px;
+  }
+
+  .dashboard-section-title h2 {
+    font-size: 15px;
+  }
+}
+
+.dashboard-grid-single {
+  grid-template-columns: minmax(0, 1fr);
+}
